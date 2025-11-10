@@ -17,16 +17,16 @@
   ],
   "license": "MIT License",
   "devDependencies": {
-    "electron": "^12.0.6",
-    "electron-builder": "^22.10.5"
+    "electron": "^39.1.1",
+    "electron-builder": "^26.0.12",
+    "@electron/packager": "^18.0.0"
   },
   "dependencies": {
-    "popper.js": "^1.6.2",
-    "bootstrap": "^4.6.0",
-    "electron-packager": "^15.2.0",
-    "electron-settings": "^4.0.2",
-    "electron-squirrel-startup": "^1.0.0",
-    "jquery": "^3.6.0",
-    "ws": "^7.4.4"
+    "@popperjs/core": "^2.11.8",
+    "bootstrap": "^5.3.8",
+    "electron-settings": "^4.0.4",
+    "electron-squirrel-startup": "^1.0.1",
+    "jquery": "^3.7.1",
+    "ws": "^8.18.3"
   }
 }
