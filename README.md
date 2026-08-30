@@ -6,7 +6,7 @@
   <a href="https://snapcraft.io/socketee">
     <img alt="Snapcraft Version" src="https://snapcraft.io/socketee/badge.svg" />
   </a>
-  <a href="https://www.paypal.com/donate?hosted_button_id=EZG9K3FD24N9Q" target="_blank">
+  <a href="https://www.paypal.com/donate/?hosted_button_id=CDGNY2DVRM3L4" target="_blank">
     <img alt="Donate with PayPal" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" />
   </a>
 </div>
@@ -117,7 +117,7 @@ npm run dist
 If you find Socketee useful for your projects and workflows, consider supporting its development:
 
 <div align="center">
-  <a href="https://www.paypal.com/donate?hosted_button_id=EZG9K3FD24N9Q" target="_blank">
+  <a href="https://www.paypal.com/donate/?hosted_button_id=CDGNY2DVRM3L4" target="_blank">
     <img src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" alt="Donate with PayPal" />
   </a>
 </div>
