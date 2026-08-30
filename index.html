@@ -1,195 +1,821 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" data-theme="light" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
-    <title>Socketee - Websocket Testing made easy</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Socketee - WebSocket Testing Made Easy</title>
     <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';" />
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.min.css" />
-    
-    <!-- Bootstrap Optional JavaScript -->
-    <!-- jQuery first, then Popper.js, then Bootstrap JS -->
-    <script>let $ = require('jquery');</script>
-    <script>require("popper.js"); </script>
-    <script>require('bootstrap');</script>
     <link rel="stylesheet" href="./lib/jquery.jsonPresenter.css">
 
-  <style>
-      html, body {
-        justify-content: center;
-        font-family:  Arial, sans-serif;
-        font-size: 15px;
-      }
-      #divForm {
-        border: 5px solid #f1f1f1;
+    <!-- jQuery, Popper, Bootstrap JS -->
+    <script>let $ = require('jquery');</script>
+    <script>require('bootstrap');</script>
+
+    <style>
+      :root {
+        color-scheme: light;
+        --primary-color: #2563eb;
+        --primary-hover: #1d4ed8;
+        --success-color: #16a34a;
+        --danger-color: #dc2626;
+        --warning-color: #d97706;
+        --bg-color: #f8fafc;
+        --card-bg: #ffffff;
+        --card-header-bg: #f8fafc;
+        --border-color: #e2e8f0;
+        --text-color: #1e293b;
+        --text-muted: #64748b;
+        --bs-secondary-color: #64748b;
+        --input-placeholder: #94a3b8;
+        --header-bg: #ffffff;
+        --brand-title-color: #0f172a;
+        --tab-inactive-bg: #f8fafc;
+        --tab-inactive-hover: #f1f5f9;
+        --tab-active-bg: #ffffff;
+        --input-bg: #ffffff;
+        --input-border: #cbd5e1;
+        --input-text: #0f172a;
+        --input-addon-bg: #f1f5f9;
+        --input-addon-color: #64748b;
+        --response-bg: #f8fafc;
+        --response-border: #e2e8f0;
+        --raw-text-color: #0f172a;
+        --history-bg: #ffffff;
+        --history-border: #e2e8f0;
+        --history-hover: #f8fafc;
+        --history-snippet-color: #334155;
+        --history-border-item: #f1f5f9;
+        --footer-bg: #ffffff;
+        --btn-light-bg: #ffffff;
+        --btn-light-border: #cbd5e1;
+        --btn-light-text: #334155;
+        --btn-light-hover: #f1f5f9;
+        --btn-outline-border: #cbd5e1;
+        --btn-outline-color: #475569;
+        --btn-outline-hover-bg: #f1f5f9;
+        --btn-outline-hover-color: #0f172a;
+        --status-pill-disconnected-bg: #f1f5f9;
+        --status-pill-disconnected-text: #64748b;
+        --status-pill-connected-bg: #dcfce7;
+        --status-pill-connected-text: #15803d;
+        --status-pill-connecting-bg: #fef3c7;
+        --status-pill-connecting-text: #b45309;
+        --status-pill-error-bg: #fee2e2;
+        --status-pill-error-text: #b91c1c;
       }
 
-      input[type=text], input[type=password] {
-        width: 100%;
-        padding: 16px 8px;
-        margin: 8px 0;
-        display: inline-block;
-        border: 1px solid #ccc;
-        box-sizing: border-box;
+      [data-theme="dark"] {
+        color-scheme: dark;
+        --primary-color: #3b82f6;
+        --primary-hover: #60a5fa;
+        --success-color: #22c55e;
+        --danger-color: #ef4444;
+        --warning-color: #f59e0b;
+        --bg-color: #0f172a;
+        --card-bg: #1e293b;
+        --card-header-bg: #182234;
+        --border-color: #334155;
+        --text-color: #f1f5f9;
+        --text-muted: #94a3b8;
+        --bs-secondary-color: #94a3b8;
+        --bs-body-color: #f1f5f9;
+        --bs-body-bg: #0f172a;
+        --input-placeholder: #94a3b8;
+        --header-bg: #1e293b;
+        --brand-title-color: #f8fafc;
+        --tab-inactive-bg: #131d2e;
+        --tab-inactive-hover: #1a273e;
+        --tab-active-bg: #1e293b;
+        --input-bg: #0f172a;
+        --input-border: #475569;
+        --input-text: #f8fafc;
+        --input-addon-bg: #182234;
+        --input-addon-color: #94a3b8;
+        --response-bg: #0b1120;
+        --response-border: #334155;
+        --raw-text-color: #f1f5f9;
+        --history-bg: #1e293b;
+        --history-border: #334155;
+        --history-hover: #283548;
+        --history-snippet-color: #cbd5e1;
+        --history-border-item: #293548;
+        --footer-bg: #1e293b;
+        --btn-light-bg: #1e293b;
+        --btn-light-border: #475569;
+        --btn-light-text: #e2e8f0;
+        --btn-light-hover: #334155;
+        --btn-outline-border: #475569;
+        --btn-outline-color: #cbd5e1;
+        --btn-outline-hover-bg: #334155;
+        --btn-outline-hover-color: #ffffff;
+        --status-pill-disconnected-bg: #334155;
+        --status-pill-disconnected-text: #cbd5e1;
+        --status-pill-connected-bg: #064e3b;
+        --status-pill-connected-text: #6ee7b7;
+        --status-pill-connecting-bg: #78350f;
+        --status-pill-connecting-text: #fde68a;
+        --status-pill-error-bg: #7f1d1d;
+        --status-pill-error-text: #fca5a5;
+      }
 
-      }
-      textarea {
-        width: 100%;
-        padding: 16px 8px;
-        margin: 8px 0;
-        display: inline-block;
-        border: 1px solid #ccc;
+      * {
         box-sizing: border-box;
-        min-height: 140px;
       }
-      .logo {
-        font-size: 50px;
-        display: flex;
-      }
-      .info_bar{
-        display: flex;
-        justify-content: center;
-        font-family:  Arial, sans-serif;
-        font-size: 15px;
-      }
-      #textResponse{
-        width: 100%;
-        padding: 16px 8px;
-        margin: 8px 0;
-        display: inline-block;
-        border: 1px solid #ccc;
-        box-sizing: border-box;
-        min-height: 140px;
-        overflow: auto;
 
+      body {
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 14px;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        transition: background-color 0.15s ease, color 0.15s ease;
       }
-      .footer{
+
+      .app-wrapper {
         display: flex;
-        justify-content: center;
-        padding: 10px;
+        flex-direction: column;
+        min-height: 100vh;
       }
-  
-      button {
-        background-color: #4286f4;
-        color: white;
-        padding: 14px 0;
-        margin: 0 auto;
+
+      /* Header */
+      .app-header {
+        background: var(--header-bg);
+        border-bottom: 1px solid var(--border-color);
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .app-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .app-brand img {
+        width: 36px;
+        height: 36px;
+      }
+
+      .app-brand h1 {
+        font-size: 20px;
+        font-weight: 700;
+        margin: 0;
+        color: var(--brand-title-color);
+        letter-spacing: -0.02em;
+      }
+
+      .app-brand span {
+        font-size: 12px;
+        color: var(--text-muted);
+        font-weight: normal;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .header-actions a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 13px;
+        padding: 4px 8px;
+        border-radius: 4px;
+        transition: background 0.15s, color 0.15s;
+      }
+
+      .header-actions a:hover {
+        background: var(--tab-inactive-hover);
+        color: var(--primary-color);
+      }
+
+      /* Tabs Bar */
+      .tabs-bar-wrapper {
+        background: var(--header-bg);
+        border-bottom: 1px solid var(--border-color);
+        padding: 6px 16px 0 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .nav-tabs {
+        border-bottom: none;
+        gap: 4px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
+
+      .nav-tabs::-webkit-scrollbar {
+        height: 4px;
+      }
+      .nav-tabs::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+      }
+
+      .nav-tabs .nav-link {
+        color: var(--text-muted);
+        border: 1px solid transparent;
+        border-radius: 6px 6px 0 0;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--tab-inactive-bg);
+        border-color: var(--border-color) var(--border-color) transparent;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        white-space: nowrap;
+      }
+
+      .nav-tabs .nav-link:hover {
+        background: var(--tab-inactive-hover);
+        color: var(--text-color);
+      }
+
+      .nav-tabs .nav-link.active {
+        color: var(--primary-color);
+        background: var(--tab-active-bg);
+        border-color: var(--border-color) var(--border-color) var(--tab-active-bg);
+        font-weight: 600;
+      }
+
+      .tab-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        background-color: #94a3b8;
+      }
+
+      .tab-status-dot.connected {
+        background-color: var(--success-color);
+        box-shadow: 0 0 6px rgba(22, 163, 74, 0.5);
+      }
+
+      .tab-status-dot.connecting {
+        background-color: var(--warning-color);
+      }
+
+      .tab-status-dot.error {
+        background-color: var(--danger-color);
+      }
+
+      .tab-close-btn {
+        font-size: 14px;
+        line-height: 1;
+        color: var(--text-muted);
+        background: transparent;
         border: none;
-        cursor: grab;
-        width: 48%;
-        max-width: 200px;
+        padding: 0 2px;
+        cursor: pointer;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
-      h1 {
-        text-align:center;
-        font-size:18;
+
+      .tab-close-btn:hover {
+        color: var(--danger-color);
+        background: rgba(239, 68, 68, 0.15);
       }
-      button:hover {
-        opacity: 0.8;
+
+      .tab-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-bottom: 6px;
       }
-      .formcontainer {
-        text-align: center;
-        margin: 24px 25px 12px;
+
+      /* Main Workspace */
+      .workspace {
+        flex: 1;
+        padding: 16px;
+        overflow-y: auto;
       }
-      .container {
-        padding: 5px 0;
-        text-align:left;
+
+      .card {
+        background: var(--card-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        margin-bottom: 16px;
       }
-      span.psw {
-        float: right;
-        padding-top: 0;
-        padding-right: 15px;
+
+      .card-header-custom {
+        padding: 10px 16px;
+        background: var(--card-header-bg);
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--text-color);
+        border-radius: 8px 8px 0 0;
       }
-      #state-con{
-        color: crimson;
-        font-weight: bold;
+
+      .card-body-custom {
+        padding: 14px 16px;
       }
-      /* Change styles for span on extra small screens */
-      @media screen and (max-width: 300px) {
-        span.psw {
-          display: block;
-          float: none;
-        }
+
+      /* Form Elements */
+      .form-label-custom {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 6px;
+      }
+
+      .form-control, .form-select {
+        font-size: 13px;
+        background-color: var(--input-bg);
+        border-color: var(--input-border);
+        color: var(--input-text);
+        border-radius: 6px;
+        padding: 8px 12px;
+      }
+
+      .form-control:focus, .form-select:focus {
+        background-color: var(--input-bg);
+        border-color: var(--primary-color);
+        color: var(--input-text);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      }
+
+      .form-control::placeholder,
+      .form-control::-webkit-input-placeholder,
+      .form-control::-moz-placeholder,
+      .form-control:-ms-input-placeholder,
+      textarea.form-control::placeholder,
+      input.form-control::placeholder {
+        color: var(--input-placeholder, #94a3b8) !important;
+        opacity: 0.85 !important;
+      }
+
+      [data-theme="dark"] .form-control::placeholder,
+      [data-theme="dark"] .form-control::-webkit-input-placeholder,
+      [data-theme="dark"] .form-control::-moz-placeholder,
+      [data-theme="dark"] textarea.form-control::placeholder,
+      [data-theme="dark"] input.form-control::placeholder {
+        color: #94a3b8 !important;
+        opacity: 0.85 !important;
+      }
+
+      .text-muted {
+        color: var(--text-muted) !important;
+      }
+
+      [data-theme="dark"] .text-muted,
+      [data-theme="dark"] .text-secondary {
+        color: var(--text-muted, #94a3b8) !important;
+      }
+
+      .input-group-text {
+        background-color: var(--input-addon-bg);
+        border-color: var(--input-border);
+        color: var(--input-addon-color);
+      }
+
+      [data-theme="dark"] .input-group-text {
+        background-color: var(--input-addon-bg);
+        border-color: var(--input-border);
+        color: var(--input-addon-color, #94a3b8) !important;
+      }
+
+      textarea.form-control {
+        font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
+      /* Buttons */
+      .btn-primary-custom {
+        background-color: var(--primary-color);
+        border: none;
+        color: #ffffff;
+        font-weight: 500;
+        border-radius: 6px;
+        padding: 8px 16px;
+        transition: background-color 0.15s ease;
+      }
+
+      .btn-primary-custom:hover:not(:disabled) {
+        background-color: var(--primary-hover);
+        color: #ffffff;
+      }
+
+      .btn-primary-custom:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .btn-disconnect {
+        background-color: var(--danger-color);
+        border: none;
+        color: #ffffff;
+        font-weight: 500;
+        border-radius: 6px;
+        padding: 8px 16px;
+      }
+
+      .btn-disconnect:hover {
+        background-color: #b91c1c;
+        color: #ffffff;
+      }
+
+      .btn-light.border {
+        background-color: var(--btn-light-bg) !important;
+        border-color: var(--btn-light-border) !important;
+        color: var(--btn-light-text) !important;
+      }
+
+      .btn-light.border:hover {
+        background-color: var(--btn-light-hover) !important;
+      }
+
+      .btn-outline-secondary {
+        border-color: var(--btn-outline-border);
+        color: var(--btn-outline-color);
+      }
+
+      .btn-outline-secondary:hover, .btn-outline-secondary.active {
+        background-color: var(--btn-outline-hover-bg);
+        color: var(--btn-outline-hover-color);
+        border-color: var(--btn-outline-border);
+      }
+
+      .btn-server-active {
+        background-color: rgba(22, 163, 74, 0.15) !important;
+        border-color: var(--success-color) !important;
+        color: var(--success-color) !important;
+        font-weight: 600 !important;
+      }
+
+      .btn-server-active .tab-status-dot {
+        background-color: var(--success-color) !important;
+        box-shadow: 0 0 6px rgba(22, 163, 74, 0.6) !important;
+      }
+
+      /* Response & Stream */
+      .response-container {
+        min-height: 140px;
+        max-height: 280px;
+        overflow-y: auto;
+        background: var(--response-bg);
+        border: 1px solid var(--response-border);
+        border-radius: 6px;
+        padding: 12px;
+      }
+
+      .raw-output {
+        font-family: 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        white-space: pre-wrap;
+        word-break: break-all;
+        margin: 0;
+        color: var(--raw-text-color);
+      }
+
+      /* Dark Theme JSON tree overrides */
+      [data-theme="dark"] .parsed-json-property-name {
+        color: #38bdf8;
+      }
+      [data-theme="dark"] .parsed-json-value-string {
+        color: #34d399;
+      }
+      [data-theme="dark"] .parsed-json-value-number {
+        color: #fbbf24;
+      }
+      [data-theme="dark"] .parsed-json-value-boolean {
+        color: #f472b6;
+      }
+      [data-theme="dark"] .parsed-json-object-bracket,
+      [data-theme="dark"] .parsed-json-array-bracket,
+      [data-theme="dark"] .parsed-json-object-comma {
+        color: #cbd5e1;
+      }
+      [data-theme="dark"] .parsed-json-value-null,
+      [data-theme="dark"] .parsed-json-value-undefined {
+        color: #94a3b8;
+      }
+      [data-theme="dark"] .parsed-json-value-function {
+        color: #c084fc;
+      }
+
+      /* History List */
+      .history-list {
+        max-height: 160px;
+        overflow-y: auto;
+        border: 1px solid var(--history-border);
+        border-radius: 6px;
+        background: var(--history-bg);
+      }
+
+      .history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--history-border-item);
+        font-size: 12px;
+        font-family: monospace;
+        cursor: pointer;
+        transition: background 0.1s;
+      }
+
+      .history-item:last-child {
+        border-bottom: none;
+      }
+
+      .history-item:hover {
+        background: var(--history-hover);
+      }
+
+      .history-badge {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+
+      .history-badge.in {
+        background: #dcfce7;
+        color: #15803d;
+      }
+
+      .history-badge.out {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+
+      [data-theme="dark"] .history-badge.in {
+        background: #064e3b;
+        color: #6ee7b7;
+      }
+
+      [data-theme="dark"] .history-badge.out {
+        background: #1e3a8a;
+        color: #93c5fd;
+      }
+
+      .history-snippet {
+        flex: 1;
+        margin: 0 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--history-snippet-color);
+      }
+
+      .history-time {
+        color: var(--text-muted);
+        font-size: 11px;
+      }
+
+      /* Footer */
+      .app-footer {
+        padding: 8px 16px;
+        background: var(--footer-bg);
+        border-top: 1px solid var(--border-color);
+        font-size: 12px;
+        color: var(--text-muted);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .status-pill {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .status-pill.disconnected {
+        background: var(--status-pill-disconnected-bg);
+        color: var(--status-pill-disconnected-text);
+      }
+
+      .status-pill.connecting {
+        background: var(--status-pill-connecting-bg);
+        color: var(--status-pill-connecting-text);
+      }
+
+      .status-pill.connected {
+        background: var(--status-pill-connected-bg);
+        color: var(--status-pill-connected-text);
+      }
+
+      .status-pill.error {
+        background: var(--status-pill-error-bg);
+        color: var(--status-pill-error-text);
+      }
+
+      .notification-toast {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: #1e293b;
+        color: #ffffff;
+        padding: 10px 16px;
+        border-radius: 6px;
+        font-size: 13px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        z-index: 9999;
+        display: none;
+        animation: fadeIn 0.2s ease-in-out;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
       }
     </style>
 </head>
-<body style="background: white;">
-    <div id="divForm" >
-        <div class="logo">
-          <div style="float: left;width: 96px;height: 96px; padding-top: 10px;padding-left: 10px;">
-            <img src="assets/icons/png/96x96.png" alt="Socketee">
-          </div>
-          <div style="float: left;width:100%;height: 106px;line-height: 106px;text-align: center;margin-left: -106px;">
-            <span >Socketee</span>
-          </div>
-        </div>
-        <div class="info_bar">
-          <div class="row align-items-start">
-            <div class="col">
-              <a href="https://github.com/gp2pepe/socketee#readme"  target="_blank">About</a>
+<body>
+    <div class="app-wrapper">
+        <!-- Top App Header -->
+        <header class="app-header">
+            <div class="app-brand">
+                <img src="assets/icons/png/96x96.png" alt="Socketee Logo">
+                <div>
+                    <h1>Socketee</h1>
+                    <span>WebSocket Testing & Inspector</span>
+                </div>
             </div>
-            <div class="col">
-              <a href="https://docs.google.com/forms/d/e/1FAIpQLSdE5VMf_VjDX66-48LV2vFDJslDqWLts7kx2NfyWTjzqHEFHA/viewform?usp=sf_link"  target="_blank">Survey</a>
+            <div class="header-actions">
+                <!-- WS Server Test (Mock WebSocket Server) -->
+                <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" id="btnTestServer" 
+                        data-bs-toggle="tooltip" data-bs-placement="bottom" 
+                        title="Inicia un servidor WebSocket local de prueba (Mock) que responde a cualquier mensaje con un JSON conteniendo 'status': 'received' y el payload enviado. Ideal para testear sin backend externo.">
+                    <span id="testServerDot" class="tab-status-dot"></span>
+                    <span id="testServerText">WS Server Test</span>
+                </button>
+                <!-- Theme Toggle Button -->
+                <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" id="btnThemeToggle" title="Toggle Light / Dark theme">
+                    <span id="themeToggleIcon">🌙</span>
+                    <span id="themeToggleText">Dark</span>
+                </button>
+                <button class="btn btn-sm btn-outline-primary" id="btnSaveAllTabs" title="Save all tabs state and configurations">
+                    💾 Save All Tabs
+                </button>
+                <a href="https://github.com/gp2pepe/socketee#readme" target="_blank">About</a>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSdE5VMf_VjDX66-48LV2vFDJslDqWLts7kx2NfyWTjzqHEFHA/viewform?usp=sf_link" target="_blank">Survey</a>
             </div>
-          </div>
-        </div>
-        <div class="formcontainer">
-        <div class="container">
-          <label for="url"><strong>WebSocket Url</strong></label>
-          <div class="row align-items-start">
-            <div class="col">
-              <input type="text" placeholder="Example: localhost:8080/websocket" name="url" id="url" required>
+        </header>
+
+        <!-- Tabs Navigation Bar -->
+        <div class="tabs-bar-wrapper">
+            <ul class="nav nav-tabs" id="tabsList" role="tablist">
+                <!-- Dynamically populated tab headers -->
+            </ul>
+            <div class="tab-controls">
+                <button class="btn btn-sm btn-outline-secondary" id="btnAddTab" title="Add new tab">
+                    + New Tab
+                </button>
             </div>
-            <div class="col-1 align-middle d-flex align-items-end" style="height: 62px;">
-              <img  src="assets/icons/png/save48x48.png" alt="Save" id="saveURL" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Save URL">
-            </div>          
-          </div>
-          <div id="state-save-url" style="text-align: right;font-weight: bold;">
-            &nbsp;
-          </div>
         </div>
 
-        <button id='btnConnect'><strong>Connect</strong></button>
-        <div class="container" style="margin-top: 10px;">
-          <label for="Connection_State">Connection State: </label>
-          <span id="state-con">Not connected</span>
-          <br><br>
-          <div class="row align-items-start align-middle">
-            <div class="col" style="height: 62px;line-height: 62px;">
-              <label for="text"><strong>Text payload to send</strong></label>
-            </div>
-            <div class="col-1 align-middle d-flex align-items-end" style="height: 56px;">
-              <img  src="assets/icons/png/save48x48.png" alt="Save" id="saveText" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Save payload">
-            </div>          
-          </div>
-          <div id="state-save-text" style="text-align: right;font-weight: bold;"  >
-            &nbsp;
-          </div>
-          <textarea id="textSend"
-placeholder='Message to send - JSon Example:
-{
-  "operation":"someOp",
-  "name":"Cube",
-  "positionX":100,
-  "positionY":100
-}' rows="5"></textarea>        
-        </div>
-        <button id="btnSend" disabled style="opacity: 0.8;"><strong>Send</strong></button>
-        <div class="container">
-          <label for="text"><strong>Server response</strong></label><br>
-          <div id="textResponse" ></div>        
-        </div>
-      </div>   
+        <!-- Main Tab Workspace Area -->
+        <main class="workspace" id="workspaceContainer">
+            <!-- Connection & Configuration Card -->
+            <div class="card">
+                <div class="card-header-custom">
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="cardTabTitle">Tab 1</span>
+                        <input type="text" id="tabNameInput" class="form-control form-control-sm" style="width: 140px; display: none;" placeholder="Tab Name">
+                        <button class="btn btn-sm btn-link p-0 text-muted" id="btnEditTabName" title="Rename tab">✏️</button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span id="tabStatusPill" class="status-pill disconnected">
+                            <span class="tab-status-dot"></span>
+                            <span id="tabStatusText">Not connected</span>
+                        </span>
+                        <button class="btn btn-sm btn-outline-secondary" id="btnSaveCurrentTab" title="Save current tab">
+                            💾 Save Tab
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body-custom">
+                    <div class="row g-3">
+                        <!-- WebSocket URL -->
+                        <div class="col-md-7">
+                            <label class="form-label-custom" for="wsUrlInput">WebSocket URL</label>
+                            <div class="input-group">
+                                <span class="input-group-text text-muted" style="font-size: 12px;">ws://</span>
+                                <input type="text" class="form-control" id="wsUrlInput" placeholder="localhost:8080/websocket or wss://echo.example.com">
+                            </div>
+                        </div>
 
-    <p>
-    </p>
-    <div class="footer">
-      <a href="https://github.com/gp2pepe/socketee/blob/main/LICENSE"  target="_blank">MIT license</a>
+                        <!-- Sub-protocol -->
+                        <div class="col-md-5">
+                            <label class="form-label-custom" for="wsProtocolInput">
+                                Sub-Protocol <span class="text-muted font-monospace" style="font-weight: normal; font-size: 11px;">(optional)</span>
+                            </label>
+                            <input type="text" class="form-control" id="wsProtocolInput" placeholder="e.g. graphql-ws, soap, mqtt">
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mt-3">
+                        <div id="connectionMessage" class="text-muted" style="font-size: 12px;">
+                            Enter WebSocket URL and click Connect.
+                        </div>
+                        <div>
+                            <button id="btnConnect" class="btn btn-primary-custom">Connect</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payload to Send Card -->
+            <div class="card">
+                <div class="card-header-custom">
+                    <span>Message Payload</span>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnFormatJson" title="Format JSON">Beautify JSON</button>
+                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnSampleJson" title="Insert JSON sample">Sample</button>
+                    </div>
+                </div>
+                <div class="card-body-custom">
+                    <textarea id="textPayload" class="form-control mb-3" rows="4" placeholder='Message to send (JSON, XML, or plain text)'></textarea>
+                    <div class="d-flex justify-content-end">
+                        <button id="btnSend" class="btn btn-primary-custom" disabled>Send Message</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Server Response & History Card -->
+            <div class="card">
+                <div class="card-header-custom">
+                    <span>Server Response</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="text-muted mb-0" style="font-size: 12px;">View:</label>
+                        <div class="btn-group btn-group-sm" role="group" id="viewModeGroup">
+                            <button type="button" class="btn btn-outline-secondary active" data-mode="auto" id="btnViewAuto">Auto</button>
+                            <button type="button" class="btn btn-outline-secondary" data-mode="json" id="btnViewJson">JSON Tree</button>
+                            <button type="button" class="btn btn-outline-secondary" data-mode="raw" id="btnViewRaw">Raw / XML</button>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnClearResponse" title="Clear response">Clear</button>
+                    </div>
+                </div>
+                <div class="card-body-custom">
+                    <div id="responseContainer" class="response-container">
+                        <!-- Formatted response or raw text goes here -->
+                        <div id="jsonResponseTree"></div>
+                        <pre id="rawResponseOutput" class="raw-output" style="display: none;"></pre>
+                        <div id="emptyResponsePlaceholder" class="text-muted text-center py-4" style="font-size: 13px;">
+                            No messages received yet for this tab.
+                        </div>
+                    </div>
+
+                    <!-- Message Stream / History -->
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label-custom mb-0">Message Stream History</label>
+                            <button class="btn btn-sm btn-link p-0 text-muted" id="btnClearHistory" style="font-size: 11px; text-decoration: none;">Clear history</button>
+                        </div>
+                        <div class="history-list" id="historyListContainer">
+                            <div class="text-muted text-center py-2" id="emptyHistoryMsg" style="font-size: 12px;">
+                                No recent transactions.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- App Footer -->
+        <footer class="app-footer">
+            <span>Socketee Client v0.4.0</span>
+            <a href="https://github.com/gp2pepe/socketee/blob/main/LICENSE" target="_blank" class="text-muted text-decoration-none">MIT License</a>
+        </footer>
     </div>
-  </div>
+
+    <!-- Notification Toast -->
+    <div id="appToast" class="notification-toast"></div>
+
+    <script>
+        require('./renderer.js');
+    </script>
 </body>
-<script>
-    require('./renderer.js');
-
- </script>
-
 </html>

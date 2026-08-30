@@ -1,11 +1,11 @@
 {
   "name": "socketee",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "author": "Gabriel Pérez",
-  "description": "Small electron app to test Websocket as a client",
+  "description": "Modern multi-tab desktop WebSocket client and API testing tool with built-in mock server",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
+    "start": "electron --no-sandbox .",
     "dist": "electron-builder --linux snap"
   },
   "repository": "https://github.com/gp2pepe/socketee",
@@ -13,13 +13,16 @@
     "socketee",
     "websocket",
     "test",
-    "client"
+    "client",
+    "mock-server",
+    "inspector",
+    "debug"
   ],
   "license": "MIT License",
   "devDependencies": {
-    "electron": "^39.1.1",
-    "electron-builder": "^26.0.12",
-    "@electron/packager": "^18.0.0"
+    "@electron/packager": "^18.4.4",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.15.3"
   },
   "dependencies": {
     "@popperjs/core": "^2.11.8",
@@ -27,6 +30,28 @@
     "electron-settings": "^4.0.4",
     "electron-squirrel-startup": "^1.0.1",
     "jquery": "^3.7.1",
-    "ws": "^8.18.3"
+    "ws": "^8.21.3"
+  },
+  "overrides": {
+    "@noble/hashes": "1.8.0"
+  },
+  "desktopName": "socketee",
+  "build": {
+    "appId": "link.gperez.socketee",
+    "productName": "Socketee",
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "snap"
+      ],
+      "icon": "icon.png",
+      "category": "Development"
+    },
+    "snap": {
+      "grade": "stable",
+      "confinement": "strict"
+    }
   }
 }
