@@ -40,14 +40,17 @@ parts:
   socketee:
     plugin: nil
     source: .
+    build-environment:
+      - ELECTRON_GET_USE_PROXY: "1"
     override-build: |
+      export ELECTRON_GET_USE_PROXY=1
       node -v
       npm -v
       npm install
       npx electron-packager . socketee --overwrite --platform=linux --arch=x64 --out=release-build --prune=true
       cp -rv ./release-build/socketee-linux-* $SNAPCRAFT_PART_INSTALL/socketee
     build-snaps:
-      - node/20/stable
+      - node/22/stable
     build-packages:
       - unzip
     stage-packages:
