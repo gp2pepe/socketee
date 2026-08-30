@@ -1,5 +1,5 @@
 name: socketee # you probably want to 'snapcraft register <name>'
-base: core18 # the base snap is the execution environment for this snap
+base: core22 # the base snap is the execution environment for this snap
 version: '0.4.0' # just for humans, typically '1.2+git' or '1.3.2'
 summary: Modern multi-tab WebSocket client and mock server testing tool
 description: |
@@ -25,32 +25,33 @@ architectures:
 apps:
   socketee:
     command: socketee/socketee --no-sandbox
-    extensions: [gnome-3-34]
+    extensions: [gnome]
     plugs:
-    - browser-support
-    - network
-    - network-bind
+      - browser-support
+      - network
+      - network-bind
+      - audio-playback
     environment:
       # Correct the TMPDIR path for Chromium Framework/Electron to ensure
       # libappindicator has readable resources.
       TMPDIR: $XDG_RUNTIME_DIR
-
 
 parts:
   socketee:
     plugin: nil
     source: .
     override-build: |
-        node -v
-        npm -v
-        npm install electron --scripts-prepend-node-path
-        npm electron-packager --scripts-prepend-node-path
-        npx electron-packager . --overwrite --platform=linux --output=release-build --prune=true
-        cp -rv ./socketee-linux-* $SNAPCRAFT_PART_INSTALL/socketee
+      node -v
+      npm -v
+      npm install
+      npx electron-packager . socketee --overwrite --platform=linux --arch=x64 --out=release-build --prune=true
+      cp -rv ./release-build/socketee-linux-* $SNAPCRAFT_PART_INSTALL/socketee
     build-snaps:
-    - node/14/stable
+      - node/20/stable
     build-packages:
-    - unzip
+      - unzip
     stage-packages:
-    - libnss3
-    - libnspr4
+      - libnss3
+      - libnspr4
+      - libasound2
+      - libsecret-1-0

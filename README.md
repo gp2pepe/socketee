@@ -58,7 +58,7 @@ Socketee includes an integrated mock WebSocket server right in the application, 
 ## 📸 Preview
 
 <div align="center">
-  <img src="https://dashboard.snapcraft.io/site_media/appmedia/2021/05/Screenshot_20210506_192827.png" alt="Socketee Screenshot" width="650" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
+  <img src="https://dashboard.snapcraft.io/site_media/appmedia/2026/08/Captura_desde_2026-08-30_20-06-07-1788131703.png" alt="Socketee Screenshot" width="650" style="border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" />
 </div>
 
 ---
