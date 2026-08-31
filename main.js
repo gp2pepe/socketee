@@ -18,7 +18,7 @@ function createWindow () {
       nodeIntegration: true,
       contextIsolation: false
     },
-    icon: path.join(__dirname, 'assets/icons/png/64x64.png')
+    icon: path.join(__dirname, 'icon.png')
   });
 
   win.setMenuBarVisibility(false);
