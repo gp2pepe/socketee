@@ -1,7 +1,7 @@
 {
   "name": "socketee",
   "version": "0.4.2",
-  "author": "Gabriel Pérez",
+  "author": "Gabriel Pérez <gperezpepe@gmail.com>",
   "description": "Modern multi-tab desktop WebSocket client and API testing tool with built-in mock server",
   "main": "main.js",
   "scripts": {
