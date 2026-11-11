@@ -1,12 +1,16 @@
 {
   "name": "socketee",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "author": "Gabriel Pérez",
   "description": "Modern multi-tab desktop WebSocket client and API testing tool with built-in mock server",
   "main": "main.js",
   "scripts": {
     "start": "electron --no-sandbox .",
-    "dist": "electron-builder --linux snap"
+    "test": "node test/features.test.js && node test/i18n.test.js",
+    "lint": "node -c main.js preload.js renderer.js i18n.js locales/en.js locales/es.js test/features.test.js test/i18n.test.js",
+    "dist": "electron-builder --linux snap",
+    "dist:linux": "electron-builder --linux",
+    "dist:all": "electron-builder -mwl"
   },
   "repository": "https://github.com/gp2pepe/socketee",
   "keywords": [
@@ -44,10 +48,27 @@
     },
     "linux": {
       "target": [
-        "snap"
+        "snap",
+        "AppImage",
+        "deb"
       ],
       "icon": "icon.png",
       "category": "Development"
+    },
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "icon.png"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "icon.png",
+      "category": "public.app-category.developer-tools"
     },
     "snap": {
       "grade": "stable",

@@ -5,13 +5,57 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Socketee - WebSocket Testing Made Easy</title>
     <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';" />
+    <script>
+      window.addEventListener('error', function(e) {
+        console.error('Captured Error:', e);
+        var errBox = document.getElementById('debug-error-box');
+        if (!errBox) {
+          errBox = document.createElement('div');
+          errBox.id = 'debug-error-box';
+          errBox.style = 'position:fixed;bottom:0;left:0;right:0;max-height:180px;overflow:auto;background:#fee2e2;color:#991b1b;border-top:2px solid #ef4444;padding:10px 14px;z-index:999999;font-family:monospace;font-size:12px;white-space:pre-wrap;box-shadow:0 -2px 10px rgba(0,0,0,0.1);';
+          var closeBtn = document.createElement('button');
+          closeBtn.textContent = '✕ Dismiss';
+          closeBtn.style = 'float:right;margin-bottom:6px;font-size:11px;background:#ef4444;color:white;border:none;border-radius:3px;padding:2px 6px;cursor:pointer;';
+          closeBtn.onclick = function() { errBox.style.display = 'none'; };
+          errBox.appendChild(closeBtn);
+          document.body.appendChild(errBox);
+        }
+        var msg = document.createElement('div');
+        msg.textContent = '⚠️ [ERROR] ' + (e.message || e.error) + ' (' + (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ')';
+        errBox.appendChild(msg);
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        console.error('Unhandled Rejection:', e);
+        var errBox = document.getElementById('debug-error-box');
+        if (!errBox) {
+          errBox = document.createElement('div');
+          errBox.id = 'debug-error-box';
+          errBox.style = 'position:fixed;bottom:0;left:0;right:0;max-height:180px;overflow:auto;background:#fee2e2;color:#991b1b;border-top:2px solid #ef4444;padding:10px 14px;z-index:999999;font-family:monospace;font-size:12px;white-space:pre-wrap;box-shadow:0 -2px 10px rgba(0,0,0,0.1);';
+          var closeBtn = document.createElement('button');
+          closeBtn.textContent = '✕ Dismiss';
+          closeBtn.style = 'float:right;margin-bottom:6px;font-size:11px;background:#ef4444;color:white;border:none;border-radius:3px;padding:2px 6px;cursor:pointer;';
+          closeBtn.onclick = function() { errBox.style.display = 'none'; };
+          errBox.appendChild(closeBtn);
+          document.body.appendChild(errBox);
+        }
+        var msg = document.createElement('div');
+        msg.textContent = '⚠️ [PROMISE ERROR] ' + (e.reason ? (e.reason.stack || e.reason) : e);
+        errBox.appendChild(msg);
+      });
+    </script>
     <!-- Bootstrap CSS -->
     <link rel="stylesheet" href="./node_modules/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="./lib/jquery.jsonPresenter.css">
 
     <!-- jQuery, Popper, Bootstrap JS -->
-    <script>let $ = require('jquery');</script>
-    <script>require('bootstrap');</script>
+    <script src="./node_modules/jquery/dist/jquery.min.js"></script>
+    <script src="./node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="./lib/jquery.jsonPresenter.js"></script>
+
+    <!-- i18n Locales and Engine -->
+    <script src="./locales/en.js"></script>
+    <script src="./locales/es.js"></script>
+    <script src="./i18n.js"></script>
 
     <style>
       :root {
@@ -128,7 +172,7 @@
         background-color: var(--bg-color);
         color: var(--text-color);
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        font-size: 14px;
+        font-size: 13px;
         margin: 0;
         padding: 0;
         min-height: 100vh;
@@ -145,7 +189,7 @@
       .app-header {
         background: var(--header-bg);
         border-bottom: 1px solid var(--border-color);
-        padding: 12px 20px;
+        padding: 5px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -155,16 +199,16 @@
       .app-brand {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
       }
 
       .app-brand img {
-        width: 36px;
-        height: 36px;
+        width: 24px;
+        height: 24px;
       }
 
       .app-brand h1 {
-        font-size: 20px;
+        font-size: 15px;
         font-weight: 700;
         margin: 0;
         color: var(--brand-title-color);
@@ -172,7 +216,7 @@
       }
 
       .app-brand span {
-        font-size: 12px;
+        font-size: 11px;
         color: var(--text-muted);
         font-weight: normal;
       }
@@ -180,14 +224,14 @@
       .header-actions {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 6px;
       }
 
       .header-actions a {
         color: var(--text-muted);
         text-decoration: none;
-        font-size: 13px;
-        padding: 4px 8px;
+        font-size: 11.5px;
+        padding: 2px 6px;
         border-radius: 4px;
         transition: background 0.15s, color 0.15s;
       }
@@ -201,7 +245,7 @@
       .tabs-bar-wrapper {
         background: var(--header-bg);
         border-bottom: 1px solid var(--border-color);
-        padding: 6px 16px 0 16px;
+        padding: 4px 12px 0 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -209,14 +253,14 @@
 
       .nav-tabs {
         border-bottom: none;
-        gap: 4px;
+        gap: 3px;
         flex-wrap: nowrap;
         overflow-x: auto;
         overflow-y: hidden;
       }
 
       .nav-tabs::-webkit-scrollbar {
-        height: 4px;
+        height: 3px;
       }
       .nav-tabs::-webkit-scrollbar-thumb {
         background: #cbd5e1;
@@ -226,13 +270,13 @@
       .nav-tabs .nav-link {
         color: var(--text-muted);
         border: 1px solid transparent;
-        border-radius: 6px 6px 0 0;
-        padding: 8px 14px;
-        font-size: 13px;
+        border-radius: 5px 5px 0 0;
+        padding: 4px 10px;
+        font-size: 12px;
         font-weight: 500;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         background: var(--tab-inactive-bg);
         border-color: var(--border-color) var(--border-color) transparent;
         cursor: pointer;
@@ -253,8 +297,8 @@
       }
 
       .tab-status-dot {
-        width: 8px;
-        height: 8px;
+        width: 7px;
+        height: 7px;
         border-radius: 50%;
         display: inline-block;
         background-color: #94a3b8;
@@ -262,7 +306,7 @@
 
       .tab-status-dot.connected {
         background-color: var(--success-color);
-        box-shadow: 0 0 6px rgba(22, 163, 74, 0.5);
+        box-shadow: 0 0 5px rgba(22, 163, 74, 0.5);
       }
 
       .tab-status-dot.connecting {
@@ -274,14 +318,14 @@
       }
 
       .tab-close-btn {
-        font-size: 14px;
+        font-size: 13px;
         line-height: 1;
         color: var(--text-muted);
         background: transparent;
         border: none;
         padding: 0 2px;
         cursor: pointer;
-        border-radius: 4px;
+        border-radius: 3px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -295,66 +339,66 @@
       .tab-controls {
         display: flex;
         align-items: center;
-        gap: 8px;
-        padding-bottom: 6px;
+        gap: 6px;
+        padding-bottom: 3px;
       }
 
       /* Main Workspace */
       .workspace {
         flex: 1;
-        padding: 16px;
+        padding: 10px 14px;
         overflow-y: auto;
       }
 
       .card {
         background: var(--card-bg);
         border: 1px solid var(--border-color);
-        border-radius: 8px;
+        border-radius: 6px;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-        margin-bottom: 16px;
+        margin-bottom: 10px;
       }
 
       .card-header-custom {
-        padding: 10px 16px;
+        padding: 6px 12px;
         background: var(--card-header-bg);
         border-bottom: 1px solid var(--border-color);
         display: flex;
         align-items: center;
         justify-content: space-between;
         font-weight: 600;
-        font-size: 13px;
+        font-size: 12px;
         color: var(--text-color);
-        border-radius: 8px 8px 0 0;
+        border-radius: 6px 6px 0 0;
       }
 
       .card-body-custom {
-        padding: 14px 16px;
+        padding: 10px 12px;
       }
 
       /* Form Elements */
       .form-label-custom {
-        font-size: 12px;
+        font-size: 10.5px;
         font-weight: 600;
         color: var(--text-muted);
         text-transform: uppercase;
         letter-spacing: 0.03em;
-        margin-bottom: 6px;
+        margin-bottom: 2px;
       }
 
       .form-control, .form-select {
-        font-size: 13px;
+        font-size: 12px;
         background-color: var(--input-bg);
         border-color: var(--input-border);
         color: var(--input-text);
-        border-radius: 6px;
-        padding: 8px 12px;
+        border-radius: 5px;
+        padding: 5px 8px;
       }
 
       .form-control:focus, .form-select:focus {
         background-color: var(--input-bg);
         border-color: var(--primary-color);
         color: var(--input-text);
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
       }
 
       .form-control::placeholder,
@@ -409,8 +453,9 @@
         border: none;
         color: #ffffff;
         font-weight: 500;
-        border-radius: 6px;
-        padding: 8px 16px;
+        border-radius: 5px;
+        padding: 5px 12px;
+        font-size: 12px;
         transition: background-color 0.15s ease;
       }
 
@@ -429,8 +474,9 @@
         border: none;
         color: #ffffff;
         font-weight: 500;
-        border-radius: 6px;
-        padding: 8px 16px;
+        border-radius: 5px;
+        padding: 5px 12px;
+        font-size: 12px;
       }
 
       .btn-disconnect:hover {
@@ -469,6 +515,108 @@
       .btn-server-active .tab-status-dot {
         background-color: var(--success-color) !important;
         box-shadow: 0 0 6px rgba(22, 163, 74, 0.6) !important;
+      }
+
+      .advanced-options-toggle {
+        font-size: 11px;
+        color: var(--primary-color);
+        cursor: pointer;
+        user-select: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        text-decoration: none;
+      }
+
+      .advanced-options-toggle:hover {
+        text-decoration: underline;
+      }
+
+      /* Payload Editor with Syntax Highlighting Overlay */
+      .payload-editor-wrapper {
+        position: relative;
+        min-height: 200px;
+        height: 220px;
+        border: 1px solid var(--input-border);
+        border-radius: 6px;
+        background-color: var(--input-bg);
+        overflow: hidden;
+        resize: vertical;
+      }
+
+      .payload-editor-wrapper:focus-within {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+      }
+
+      .payload-highlight,
+      .payload-textarea {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 8px 12px;
+        border: none;
+        outline: none;
+        font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-wrap: break-word;
+        word-break: break-all;
+        box-sizing: border-box;
+        tab-size: 2;
+      }
+
+      .payload-highlight {
+        pointer-events: none;
+        z-index: 1;
+        background: transparent;
+        overflow-y: hidden;
+        color: var(--text-color);
+      }
+
+      .payload-textarea {
+        z-index: 2;
+        background: transparent;
+        color: transparent;
+        caret-color: var(--text-color);
+        resize: none;
+        overflow-y: auto;
+      }
+
+      .payload-textarea.raw-mode {
+        color: var(--text-color) !important;
+      }
+
+      .payload-textarea::selection {
+        background-color: rgba(59, 130, 246, 0.35);
+      }
+
+      .parsed-json-object-colon {
+        color: #333333;
+      }
+      [data-theme="dark"] .parsed-json-object-colon {
+        color: #cbd5e1 !important;
+      }
+        text-decoration: none;
+      }
+
+      .advanced-options-toggle:hover {
+        text-decoration: underline;
+      }
+
+      .binary-badge {
+        font-size: 10px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 600;
+        background-color: #d97706;
+        color: #ffffff;
+        margin-right: 6px;
+        display: inline-block;
       }
 
       /* Response & Stream */
@@ -658,29 +806,60 @@
         <header class="app-header">
             <div class="app-brand">
                 <img src="assets/icons/png/96x96.png" alt="Socketee Logo">
-                <div>
-                    <h1>Socketee</h1>
-                    <span>WebSocket Testing & Inspector</span>
+                <div class="d-flex align-items-baseline gap-2">
+                    <h1 class="mb-0" data-i18n="app.title">Socketee</h1>
+                    <span class="d-none d-sm-inline" data-i18n="app.subtitle">WebSocket Client & Inspector</span>
                 </div>
             </div>
             <div class="header-actions">
-                <!-- WS Server Test (Mock WebSocket Server) -->
-                <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" id="btnTestServer" 
-                        data-bs-toggle="tooltip" data-bs-placement="bottom" 
-                        title="Inicia un servidor WebSocket local de prueba (Mock) que responde a cualquier mensaje con un JSON conteniendo 'status': 'received' y el payload enviado. Ideal para testear sin backend externo.">
-                    <span id="testServerDot" class="tab-status-dot"></span>
-                    <span id="testServerText">WS Server Test</span>
-                </button>
+                <!-- WS Server Test (Mock WebSocket Server) Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 dropdown-toggle py-1 px-2" type="button" id="btnTestServerDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span id="testServerDot" class="tab-status-dot"></span>
+                        <span id="testServerText" data-i18n="header.mockServerDropdown">WS Server Test</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-3 shadow" style="min-width: 260px; background-color: var(--card-bg); border-color: var(--border-color);" aria-labelledby="btnTestServerDropdown">
+                        <h6 class="dropdown-header px-0 fw-bold mb-2" style="color: var(--text-color) !important; font-size: 12px;" data-i18n="mockServer.title">Mock Server Settings</h6>
+                        <div class="mb-2">
+                            <label class="form-label-custom mb-1" for="mockServerPort" data-i18n="mockServer.portLabel">Port</label>
+                            <input type="number" id="mockServerPort" class="form-control form-control-sm" value="8080" min="1024" max="65535">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label-custom mb-1" for="mockServerMode" data-i18n="mockServer.modeLabel">Response Mode</label>
+                            <select id="mockServerMode" class="form-select form-select-sm">
+                                <option value="envelope" data-i18n="mockServer.modeEnvelope">Envelope ({status, payload})</option>
+                                <option value="echo" data-i18n="mockServer.modeEcho">Raw Echo (Direct message)</option>
+                                <option value="broadcast" data-i18n="mockServer.modeBroadcast">Broadcast (All clients)</option>
+                            </select>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-1">
+                            <span id="mockServerClientsBadge" class="badge bg-secondary" style="font-size: 11px;" data-i18n="mockServer.clientsZero">0 clients</span>
+                            <button class="btn btn-sm btn-primary-custom py-1 px-3" id="btnToggleServerAction" data-i18n="mockServer.btnStart">Start</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Language Selector Dropdown -->
+                <div class="dropdown" id="langDropdownContainer">
+                    <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 dropdown-toggle py-1 px-2" type="button" id="btnLangDropdown" data-bs-toggle="dropdown" aria-expanded="false" title="Language / Idioma">
+                        <span id="currentLangFlag">🇺🇸</span>
+                        <span id="currentLangLabel">English</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="btnLangDropdown" id="langDropdownMenu" style="font-size: 12px; min-width: 140px; background-color: var(--card-bg); border-color: var(--border-color);">
+                        <!-- Dynamically populated by i18n -->
+                    </ul>
+                </div>
+
                 <!-- Theme Toggle Button -->
-                <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" id="btnThemeToggle" title="Toggle Light / Dark theme">
+                <button class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 py-1 px-2" id="btnThemeToggle" data-i18n-title="header.themeToggleTitle" title="Toggle Light / Dark theme">
                     <span id="themeToggleIcon">🌙</span>
                     <span id="themeToggleText">Dark</span>
                 </button>
-                <button class="btn btn-sm btn-outline-primary" id="btnSaveAllTabs" title="Save all tabs state and configurations">
+                <button class="btn btn-sm btn-outline-primary py-1 px-2" id="btnSaveAllTabs" data-i18n="header.saveAllTabs" data-i18n-title="header.saveAllTabsTitle" title="Save all tabs state and configurations (Ctrl+S)">
                     💾 Save All Tabs
                 </button>
-                <a href="https://github.com/gp2pepe/socketee#readme" target="_blank">About</a>
-                <a href="https://docs.google.com/forms/d/e/1FAIpQLSdE5VMf_VjDX66-48LV2vFDJslDqWLts7kx2NfyWTjzqHEFHA/viewform?usp=sf_link" target="_blank">Survey</a>
+                <a href="https://github.com/gp2pepe/socketee#readme" target="_blank" data-i18n="header.about">About</a>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSdE5VMf_VjDX66-48LV2vFDJslDqWLts7kx2NfyWTjzqHEFHA/viewform?usp=sf_link" target="_blank" data-i18n="header.survey">Survey</a>
             </div>
         </header>
 
@@ -690,7 +869,7 @@
                 <!-- Dynamically populated tab headers -->
             </ul>
             <div class="tab-controls">
-                <button class="btn btn-sm btn-outline-secondary" id="btnAddTab" title="Add new tab">
+                <button class="btn btn-sm btn-outline-secondary" id="btnAddTab" data-i18n="tabs.newTab" data-i18n-title="tabs.newTabTitle" title="Add new tab (Ctrl+T)">
                     + New Tab
                 </button>
             </div>
@@ -700,48 +879,85 @@
         <main class="workspace" id="workspaceContainer">
             <!-- Connection & Configuration Card -->
             <div class="card">
-                <div class="card-header-custom">
+                <div class="card-header-custom py-1">
                     <div class="d-flex align-items-center gap-2">
-                        <span id="cardTabTitle">Tab 1</span>
-                        <input type="text" id="tabNameInput" class="form-control form-control-sm" style="width: 140px; display: none;" placeholder="Tab Name">
-                        <button class="btn btn-sm btn-link p-0 text-muted" id="btnEditTabName" title="Rename tab">✏️</button>
+                        <span id="cardTabTitle" class="fw-semibold">Tab 1</span>
+                        <input type="text" id="tabNameInput" class="form-control form-control-sm py-0 px-1" style="width: 120px; font-size: 12px; display: none;" data-i18n-placeholder="tabs.namePlaceholder" placeholder="Tab Name">
+                        <button class="btn btn-sm btn-link p-0 text-muted" id="btnEditTabName" data-i18n-title="tabs.renameTitle" title="Rename tab">✏️</button>
+                        <button class="btn btn-sm btn-link p-0 text-muted" id="btnDuplicateTab" data-i18n-title="tabs.duplicateTitle" title="Duplicate current tab">📋</button>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <span id="tabStatusPill" class="status-pill disconnected">
+                        <span id="tabStatusPill" class="status-pill disconnected py-0 px-2">
                             <span class="tab-status-dot"></span>
-                            <span id="tabStatusText">Not connected</span>
+                            <span id="tabStatusText" data-i18n="status.notConnected">Not connected</span>
                         </span>
-                        <button class="btn btn-sm btn-outline-secondary" id="btnSaveCurrentTab" title="Save current tab">
+                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnSaveCurrentTab" data-i18n="tabs.saveTab" data-i18n-title="tabs.saveTabTitle" title="Save current tab">
                             💾 Save Tab
                         </button>
                     </div>
                 </div>
-                <div class="card-body-custom">
-                    <div class="row g-3">
+                <div class="card-body-custom py-2">
+                    <div class="row g-2 align-items-end">
                         <!-- WebSocket URL -->
                         <div class="col-md-7">
-                            <label class="form-label-custom" for="wsUrlInput">WebSocket URL</label>
-                            <div class="input-group">
-                                <span class="input-group-text text-muted" style="font-size: 12px;">ws://</span>
-                                <input type="text" class="form-control" id="wsUrlInput" placeholder="localhost:8080/websocket or wss://echo.example.com">
+                            <label class="form-label-custom" for="wsUrlInput" data-i18n="connection.urlLabel">WebSocket URL</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text font-monospace text-muted py-0 px-2" style="font-size: 11px;">ws://</span>
+                                <input type="text" class="form-control form-control-sm font-monospace" id="wsUrlInput" data-i18n-placeholder="connection.urlPlaceholder" placeholder="localhost:8080/websocket or wss://echo.example.com">
                             </div>
                         </div>
 
                         <!-- Sub-protocol -->
-                        <div class="col-md-5">
+                        <div class="col-md-3">
                             <label class="form-label-custom" for="wsProtocolInput">
-                                Sub-Protocol <span class="text-muted font-monospace" style="font-weight: normal; font-size: 11px;">(optional)</span>
+                                <span data-i18n="connection.protocolLabel">Sub-Protocol</span> <span class="text-muted font-monospace" style="font-weight: normal; font-size: 10px;" data-i18n="connection.optLabel">(opt)</span>
                             </label>
-                            <input type="text" class="form-control" id="wsProtocolInput" placeholder="e.g. graphql-ws, soap, mqtt">
+                            <input type="text" class="form-control form-control-sm" id="wsProtocolInput" data-i18n-placeholder="connection.protocolPlaceholder" placeholder="e.g. graphql-ws">
+                        </div>
+
+                        <!-- Connect button -->
+                        <div class="col-md-2 d-grid">
+                            <button id="btnConnect" class="btn btn-sm btn-primary-custom py-1" data-i18n="connection.btnConnect">Connect</button>
                         </div>
                     </div>
 
-                    <div class="d-flex align-items-center justify-content-between mt-3">
-                        <div id="connectionMessage" class="text-muted" style="font-size: 12px;">
+                    <!-- Compact row for status message & Advanced Options toggle -->
+                    <div class="d-flex align-items-center justify-content-between mt-1 pt-1">
+                        <div id="connectionMessage" class="text-muted" style="font-size: 11px;" data-i18n="connection.hintDefault">
                             Enter WebSocket URL and click Connect.
                         </div>
-                        <div>
-                            <button id="btnConnect" class="btn btn-primary-custom">Connect</button>
+                        <a href="javascript:void(0)" class="advanced-options-toggle text-decoration-none" id="btnToggleAdvanced">
+                            <span id="advancedToggleArrow">▶</span> <span data-i18n="connection.advancedOptions">Advanced Options</span>
+                        </a>
+                    </div>
+
+                    <!-- Collapsible Advanced Options -->
+                    <div id="advancedOptionsContainer" class="mt-2 p-2 border rounded" style="display: none; background-color: var(--tab-inactive-bg); border-color: var(--border-color);">
+                        <div class="mb-2">
+                            <label class="form-label-custom mb-1" for="wsHeadersInput">
+                                <span data-i18n="advanced.customHeadersLabel">Custom HTTP Headers</span> <span class="text-muted font-monospace" style="font-weight: normal; font-size: 10px;" data-i18n="advanced.customHeadersHelp">(Key: Value per line or JSON)</span>
+                            </label>
+                            <textarea class="form-control form-control-sm font-monospace" id="wsHeadersInput" rows="2" data-i18n-placeholder="advanced.customHeadersPlaceholder" placeholder="Authorization: Bearer <token>&#10;X-Custom-Header: value"></textarea>
+                        </div>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-sm-6">
+                                <label class="form-label-custom mb-1" for="wsPingInterval" data-i18n="advanced.pingIntervalLabel">Heartbeat Ping Interval</label>
+                                <select class="form-select form-select-sm" id="wsPingInterval">
+                                    <option value="0" data-i18n="advanced.pingDisabled">Disabled</option>
+                                    <option value="5" data-i18n="advanced.ping5s">Every 5 seconds (Quick Test)</option>
+                                    <option value="15" data-i18n="advanced.ping15s">Every 15 seconds</option>
+                                    <option value="30" data-i18n="advanced.ping30s">Every 30 seconds</option>
+                                    <option value="60" data-i18n="advanced.ping60s">Every 60 seconds</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6 pt-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input" type="checkbox" id="wsAutoReconnect">
+                                    <label class="form-check-label" for="wsAutoReconnect" style="font-size: 12px;" data-i18n="advanced.autoReconnect">
+                                        Auto-reconnect on disconnect
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -749,17 +965,26 @@
 
             <!-- Payload to Send Card -->
             <div class="card">
-                <div class="card-header-custom">
-                    <span>Message Payload</span>
-                    <div class="d-flex gap-2">
-                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnFormatJson" title="Format JSON">Beautify JSON</button>
-                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnSampleJson" title="Insert JSON sample">Sample</button>
+                <div class="card-header-custom py-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <span data-i18n="payload.title">Message Payload</span>
+                        <span id="payloadJsonBadge" class="badge bg-light text-secondary border py-0 px-1" style="font-size: 10px;" data-i18n="payload.badgeJson">JSON</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-1">
+                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnTogglePayloadHighlight" data-i18n="payload.colorOn" data-i18n-title="payload.colorTitle" title="Toggle syntax highlighting on/off" style="font-size: 11px;">🎨 Color: ON</button>
+                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnCopyPayload" data-i18n="payload.btnCopy" data-i18n-title="payload.copyTitle" title="Copy payload to clipboard" style="font-size: 11px;">Copy</button>
+                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnFormatJson" data-i18n="payload.btnBeautify" data-i18n-title="payload.beautifyTitle" title="Format JSON" style="font-size: 11px;">Beautify JSON</button>
+                        <button class="btn btn-sm btn-light border py-0 px-2" id="btnSampleJson" data-i18n="payload.btnSample" data-i18n-title="payload.sampleTitle" title="Insert JSON sample" style="font-size: 11px;">Sample</button>
                     </div>
                 </div>
-                <div class="card-body-custom">
-                    <textarea id="textPayload" class="form-control mb-3" rows="4" placeholder='Message to send (JSON, XML, or plain text)'></textarea>
-                    <div class="d-flex justify-content-end">
-                        <button id="btnSend" class="btn btn-primary-custom" disabled>Send Message</button>
+                <div class="card-body-custom py-2">
+                    <div class="payload-editor-wrapper mb-2" id="payloadEditorWrapper">
+                        <pre id="payloadHighlight" class="payload-highlight" aria-hidden="true"></pre>
+                        <textarea id="textPayload" class="payload-textarea" spellcheck="false" data-i18n-placeholder="payload.placeholder" placeholder='Message to send (JSON, XML, or plain text) - Press Ctrl+Enter to send'></textarea>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted" style="font-size: 11px;" data-i18n-html="payload.shortcutHint">Shortcut: <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to send • <kbd>Tab</kbd> to indent</small>
+                        <button id="btnSend" class="btn btn-sm btn-primary-custom py-1 px-3" data-i18n="payload.btnSend" disabled>Send Message</button>
                     </div>
                 </div>
             </div>
@@ -767,15 +992,16 @@
             <!-- Server Response & History Card -->
             <div class="card">
                 <div class="card-header-custom">
-                    <span>Server Response</span>
+                    <span data-i18n="response.title">Server Response</span>
                     <div class="d-flex align-items-center gap-2">
-                        <label class="text-muted mb-0" style="font-size: 12px;">View:</label>
+                        <label class="text-muted mb-0" style="font-size: 12px;" data-i18n="response.viewLabel">View:</label>
                         <div class="btn-group btn-group-sm" role="group" id="viewModeGroup">
-                            <button type="button" class="btn btn-outline-secondary active" data-mode="auto" id="btnViewAuto">Auto</button>
-                            <button type="button" class="btn btn-outline-secondary" data-mode="json" id="btnViewJson">JSON Tree</button>
-                            <button type="button" class="btn btn-outline-secondary" data-mode="raw" id="btnViewRaw">Raw / XML</button>
+                            <button type="button" class="btn btn-outline-secondary active" data-mode="auto" id="btnViewAuto" data-i18n="response.modeAuto">Auto</button>
+                            <button type="button" class="btn btn-outline-secondary" data-mode="json" id="btnViewJson" data-i18n="response.modeJson">JSON Tree</button>
+                            <button type="button" class="btn btn-outline-secondary" data-mode="raw" id="btnViewRaw" data-i18n="response.modeRaw">Raw / XML</button>
                         </div>
-                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnClearResponse" title="Clear response">Clear</button>
+                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnCopyResponse" data-i18n="response.btnCopy" data-i18n-title="response.copyTitle" title="Copy response to clipboard">Copy</button>
+                        <button class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnClearResponse" data-i18n="response.btnClear" data-i18n-title="response.clearTitle" title="Clear response">Clear</button>
                     </div>
                 </div>
                 <div class="card-body-custom">
@@ -783,19 +1009,44 @@
                         <!-- Formatted response or raw text goes here -->
                         <div id="jsonResponseTree"></div>
                         <pre id="rawResponseOutput" class="raw-output" style="display: none;"></pre>
-                        <div id="emptyResponsePlaceholder" class="text-muted text-center py-4" style="font-size: 13px;">
+                        <div id="emptyResponsePlaceholder" class="text-muted text-center py-4" style="font-size: 13px;" data-i18n="response.empty">
                             No messages received yet for this tab.
                         </div>
                     </div>
 
                     <!-- Message Stream / History -->
                     <div class="mt-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label-custom mb-0">Message Stream History</label>
-                            <button class="btn btn-sm btn-link p-0 text-muted" id="btnClearHistory" style="font-size: 11px; text-decoration: none;">Clear history</button>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="form-label-custom mb-0" data-i18n="history.title">Message Stream History</label>
+                                <span id="historyCountBadge" class="badge bg-light text-secondary border" style="font-size: 11px;">0 items</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-1">
+                                <div class="btn-group btn-group-sm" role="group" id="historyFilterGroup">
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2 active" data-filter="all" data-i18n="history.filterAll">All</button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-filter="in" data-i18n="history.filterRecv">RECV</button>
+                                    <button type="button" class="btn btn-outline-secondary py-0 px-2" data-filter="out" data-i18n="history.filterSent">SENT</button>
+                                </div>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary py-0 px-2 dropdown-toggle" type="button" id="btnExportDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-i18n="history.btnExport">
+                                        Export
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="btnExportDropdown" style="font-size: 12px; background-color: var(--card-bg); border-color: var(--border-color);">
+                                        <li><a class="dropdown-item" href="javascript:void(0)" id="btnExportJson" data-i18n="history.exportJson">Export as JSON</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" id="btnExportCsv" data-i18n="history.exportCsv">Export as CSV</a></li>
+                                    </ul>
+                                </div>
+                                <button class="btn btn-sm btn-link p-0 text-muted ms-1" id="btnClearHistory" style="font-size: 11px; text-decoration: none;" data-i18n="history.btnClear" data-i18n-title="history.clearTitle" title="Clear message stream history">Clear</button>
+                            </div>
                         </div>
+
+                        <!-- Real-time History Search Filter -->
+                        <div class="mb-2">
+                            <input type="text" id="historySearchInput" class="form-control form-control-sm" data-i18n-placeholder="history.searchPlaceholder" placeholder="Filter messages in real-time...">
+                        </div>
+
                         <div class="history-list" id="historyListContainer">
-                            <div class="text-muted text-center py-2" id="emptyHistoryMsg" style="font-size: 12px;">
+                            <div class="text-muted text-center py-2" id="emptyHistoryMsg" style="font-size: 12px;" data-i18n="history.empty">
                                 No recent transactions.
                             </div>
                         </div>
@@ -806,16 +1057,14 @@
 
         <!-- App Footer -->
         <footer class="app-footer">
-            <span>Socketee Client v0.4.1</span>
-            <a href="https://github.com/gp2pepe/socketee/blob/main/LICENSE" target="_blank" class="text-muted text-decoration-none">MIT License</a>
+            <span id="appFooterVersion" data-i18n="footer.version">Socketee Client v0.4.2</span>
+            <a href="https://github.com/gp2pepe/socketee/blob/main/LICENSE" target="_blank" class="text-muted text-decoration-none" data-i18n="footer.license">MIT License</a>
         </footer>
     </div>
 
     <!-- Notification Toast -->
     <div id="appToast" class="notification-toast"></div>
 
-    <script>
-        require('./renderer.js');
-    </script>
+    <script src="./renderer.js"></script>
 </body>
 </html>

@@ -1,27 +1,60 @@
 "use strict";
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const WebSocket = require('ws');
 const settings = require('electron-settings');
 
-// Active WebSocket clients mapped by tabId
+// Active WebSocket client contexts mapped by tabId
+// tabId -> { ws, pingTimer, reconnectTimer, isManualClose, config }
 const clients = new Map();
 let win;
 
+// Safe sender to avoid exceptions if window is closed
+function sendToRenderer(channel, data) {
+  if (win && !win.isDestroyed() && win.webContents) {
+    win.webContents.send(channel, data);
+  }
+}
+
 function createWindow () {
   win = new BrowserWindow({
-    width: 780,
+    width: 820,
     height: 900,
-    minWidth: 620,
+    minWidth: 640,
     minHeight: 700,
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false
+      nodeIntegration: false,
+      contextIsolation: true,
+      preload: path.join(__dirname, 'preload.js')
     },
     icon: path.join(__dirname, 'icon.png')
   });
 
   win.setMenuBarVisibility(false);
+
+  // Allow F12 and Ctrl+Shift+I to toggle DevTools
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.key === 'F12' || (input.control && input.shift && input.key.toLowerCase() === 'i')) {
+      win.webContents.toggleDevTools();
+      event.preventDefault();
+    }
+  });
+
+  // Security: Open external links in default system browser
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http:') || url.startsWith('https:') || url.startsWith('mailto:')) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
+  win.webContents.on('will-navigate', (event, navigationUrl) => {
+    if (!navigationUrl.startsWith('file://')) {
+      event.preventDefault();
+      shell.openExternal(navigationUrl);
+    }
+  });
+
   win.loadFile(path.join(__dirname, 'index.html'));
 }
 
@@ -35,11 +68,210 @@ function formatWsUrl(url) {
   return target;
 }
 
+// Parse custom headers helper (object or key: value string format)
+function parseHeaders(headersInput) {
+  if (!headersInput) return undefined;
+  if (typeof headersInput === 'object') return headersInput;
+  if (typeof headersInput === 'string') {
+    const trimmed = headersInput.trim();
+    if (!trimmed) return undefined;
+    if (trimmed.startsWith('{')) {
+      try {
+        return JSON.parse(trimmed);
+      } catch (e) {}
+    }
+    const headers = {};
+    const lines = trimmed.split('\n');
+    for (const line of lines) {
+      const idx = line.indexOf(':');
+      if (idx > 0) {
+        const key = line.substring(0, idx).trim();
+        const val = line.substring(idx + 1).trim();
+        if (key) headers[key] = val;
+      }
+    }
+    return Object.keys(headers).length > 0 ? headers : undefined;
+  }
+  return undefined;
+}
+
+// Clean up client context for a tab
+function cleanupClient(tabId, preserveConfig = false) {
+  if (clients.has(tabId)) {
+    const ctx = clients.get(tabId);
+    if (ctx.pingTimer) {
+      clearInterval(ctx.pingTimer);
+      ctx.pingTimer = null;
+    }
+    if (ctx.reconnectTimer) {
+      clearTimeout(ctx.reconnectTimer);
+      ctx.reconnectTimer = null;
+    }
+    if (ctx.ws) {
+      try {
+        ctx.ws.removeAllListeners();
+        ctx.ws.close();
+      } catch (e) {}
+      ctx.ws = null;
+    }
+    if (!preserveConfig) {
+      clients.delete(tabId);
+    }
+  }
+}
+
+// Start or restart heartbeat ping interval timer
+function startPingTimer(ctx, tabId, pingSec) {
+  if (ctx.pingTimer) {
+    clearInterval(ctx.pingTimer);
+    ctx.pingTimer = null;
+  }
+  const sec = parseInt(pingSec, 10);
+  if (sec && sec > 0) {
+    ctx.pingTimer = setInterval(() => {
+      if (ctx.ws && ctx.ws.readyState === WebSocket.OPEN) {
+        try {
+          ctx.ws.ping();
+          sendToRenderer('responseSent', {
+            tabId,
+            message: 'Ping (Heartbeat)',
+            isHeartbeat: true,
+            timestamp: new Date().toLocaleTimeString()
+          });
+        } catch (err) {}
+      }
+    }, sec * 1000);
+  }
+}
+
+// Connect client logic with Headers, Heartbeat and Auto-reconnect
+function connectClient(tabId, config) {
+  cleanupClient(tabId, true);
+
+  const targetUrl = formatWsUrl(config.url);
+  if (!targetUrl) {
+    sendToRenderer('responseConn', { tabId, status: 'error', message: 'URL format incorrect' });
+    return;
+  }
+
+  const parsedHeaders = parseHeaders(config.headers);
+  const wsOptions = {};
+  if (parsedHeaders) {
+    wsOptions.headers = parsedHeaders;
+  }
+
+  const ctx = {
+    ws: null,
+    pingTimer: null,
+    reconnectTimer: null,
+    isManualClose: false,
+    config: { ...config, targetUrl, parsedHeaders }
+  };
+  clients.set(tabId, ctx);
+
+  try {
+    const client = new WebSocket(targetUrl, config.subProtocols, wsOptions);
+    ctx.ws = client;
+
+    client.on('open', () => {
+      const protocolInfo = client.protocol ? ` (Protocol: ${client.protocol})` : '';
+      sendToRenderer('responseConn', {
+        tabId,
+        status: 'connected',
+        message: 'Connected' + protocolInfo,
+        protocol: client.protocol || ''
+      });
+
+      // Periodic heartbeat ping if configured
+      startPingTimer(ctx, tabId, config.pingInterval);
+    });
+
+    client.on('pong', () => {
+      sendToRenderer('responseMessage', {
+        tabId,
+        data: 'Pong (Heartbeat Ack)',
+        isHeartbeat: true,
+        isBinary: false,
+        timestamp: new Date().toLocaleTimeString()
+      });
+    });
+
+    client.on('message', (data, isBinary) => {
+      if (isBinary) {
+        const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+        sendToRenderer('responseMessage', {
+          tabId,
+          data: buf.toString('hex'),
+          isBinary: true,
+          binarySize: buf.length,
+          timestamp: new Date().toLocaleTimeString()
+        });
+      } else {
+        const textData = data.toString();
+        sendToRenderer('responseMessage', {
+          tabId,
+          data: textData,
+          isBinary: false,
+          timestamp: new Date().toLocaleTimeString()
+        });
+      }
+    });
+
+    client.on('error', (error) => {
+      sendToRenderer('responseConn', {
+        tabId,
+        status: 'error',
+        message: 'WebSocket error - check URL, Protocol or Server: ' + (error.message || '')
+      });
+    });
+
+    client.on('close', (code, reason) => {
+      if (ctx.pingTimer) {
+        clearInterval(ctx.pingTimer);
+        ctx.pingTimer = null;
+      }
+      ctx.ws = null;
+
+      const reasonText = reason && reason.toString() ? ` (${reason.toString()})` : '';
+
+      if (!ctx.isManualClose && config.autoReconnect) {
+        sendToRenderer('responseConn', {
+          tabId,
+          status: 'connecting',
+          message: `Disconnected${reasonText}. Reconnecting in 3s...`
+        });
+        ctx.reconnectTimer = setTimeout(() => {
+          if (clients.has(tabId) && !clients.get(tabId).isManualClose) {
+            connectClient(tabId, config);
+          }
+        }, 3000);
+      } else {
+        clients.delete(tabId);
+        sendToRenderer('responseConn', {
+          tabId,
+          status: 'disconnected',
+          message: `Disconnected${reasonText}`
+        });
+      }
+    });
+
+  } catch (error) {
+    sendToRenderer('responseConn', {
+      tabId,
+      status: 'error',
+      message: 'Connection failed: ' + error.message
+    });
+  }
+}
+
 // Connects to WebSocket for a given tab
 ipcMain.on('connect', (event, args) => {
   let tabId = 'tab-1';
   let rawUrl = '';
   let subProtocols = undefined;
+  let headers = undefined;
+  let autoReconnect = false;
+  let pingInterval = 0;
 
   if (typeof args === 'string') {
     // Legacy support
@@ -51,86 +283,48 @@ ipcMain.on('connect', (event, args) => {
       const split = args.protocol.split(',').map(p => p.trim()).filter(Boolean);
       subProtocols = split.length === 1 ? split[0] : split;
     }
+    headers = args.headers;
+    autoReconnect = !!args.autoReconnect;
+    pingInterval = args.pingInterval || 0;
   }
 
-  const targetUrl = formatWsUrl(rawUrl);
-  if (!targetUrl) {
-    win.webContents.send('responseConn', { tabId, status: 'error', message: 'URL format incorrect' });
-    return;
-  }
-
-  // Close existing client for this tab if open
-  if (clients.has(tabId)) {
-    try {
-      clients.get(tabId).close();
-    } catch (e) {}
-    clients.delete(tabId);
-  }
-
-  try {
-    const client = new WebSocket(targetUrl, subProtocols);
-    clients.set(tabId, client);
-
-    client.on('open', () => {
-      const protocolInfo = client.protocol ? ` (Protocol: ${client.protocol})` : '';
-      win.webContents.send('responseConn', {
-        tabId,
-        status: 'connected',
-        message: 'Connected' + protocolInfo,
-        protocol: client.protocol || ''
-      });
-    });
-
-    client.on('message', (data) => {
-      const textData = data.toString();
-      win.webContents.send('responseMessage', {
-        tabId,
-        data: textData,
-        timestamp: new Date().toLocaleTimeString()
-      });
-    });
-
-    client.on('error', (error) => {
-      win.webContents.send('responseConn', {
-        tabId,
-        status: 'error',
-        message: 'WebSocket error - check URL, Protocol or Server: ' + (error.message || '')
-      });
-    });
-
-    client.on('close', (code, reason) => {
-      clients.delete(tabId);
-      const reasonText = reason && reason.toString() ? ` (${reason.toString()})` : '';
-      win.webContents.send('responseConn', {
-        tabId,
-        status: 'disconnected',
-        message: `Disconnected${reasonText}`
-      });
-    });
-
-  } catch (error) {
-    win.webContents.send('responseConn', {
-      tabId,
-      status: 'error',
-      message: 'Connection failed: ' + error.message
-    });
-  }
+  connectClient(tabId, {
+    url: rawUrl,
+    subProtocols,
+    headers,
+    autoReconnect,
+    pingInterval
+  });
 });
 
 // Disconnect a tab's WebSocket
 ipcMain.on('disconnect', (event, args) => {
   const tabId = typeof args === 'string' ? args : (args && args.tabId ? args.tabId : 'tab-1');
   if (clients.has(tabId)) {
-    try {
-      clients.get(tabId).close();
-    } catch (e) {}
-    clients.delete(tabId);
+    const ctx = clients.get(tabId);
+    ctx.isManualClose = true;
+    cleanupClient(tabId);
   }
-  win.webContents.send('responseConn', {
+  sendToRenderer('responseConn', {
     tabId,
     status: 'disconnected',
     message: 'Disconnected'
   });
+});
+
+// Update ping interval dynamically while connected
+ipcMain.on('updatePingInterval', (event, args) => {
+  if (!args || !args.tabId) return;
+  const { tabId, pingInterval } = args;
+  if (clients.has(tabId)) {
+    const ctx = clients.get(tabId);
+    if (ctx.config) {
+      ctx.config.pingInterval = pingInterval;
+    }
+    if (ctx.ws && ctx.ws.readyState === WebSocket.OPEN) {
+      startPingTimer(ctx, tabId, pingInterval);
+    }
+  }
 });
 
 // Send message to server for a specific tab
@@ -141,25 +335,25 @@ ipcMain.on('send', (event, args) => {
   if (typeof args === 'string') {
     // Legacy support
     message = args;
-    // pick first active client if legacy
     tabId = clients.keys().next().value || 'tab-1';
   } else if (typeof args === 'object' && args !== null) {
     tabId = args.tabId || 'tab-1';
     message = args.message || '';
   }
 
-  const client = clients.get(tabId);
+  const ctx = clients.get(tabId);
+  const client = ctx ? ctx.ws : null;
   if (client && client.readyState === WebSocket.OPEN) {
     try {
       console.log(`[Tab ${tabId}] Sending message: ${message}`);
       client.send(message);
-      win.webContents.send('responseSent', {
+      sendToRenderer('responseSent', {
         tabId,
         message,
         timestamp: new Date().toLocaleTimeString()
       });
     } catch (error) {
-      win.webContents.send('responseMessage', {
+      sendToRenderer('responseMessage', {
         tabId,
         data: 'Error sending message: ' + error.message,
         isError: true,
@@ -167,7 +361,7 @@ ipcMain.on('send', (event, args) => {
       });
     }
   } else {
-    win.webContents.send('responseConn', {
+    sendToRenderer('responseConn', {
       tabId,
       status: 'error',
       message: 'Cannot send: Not connected'
@@ -179,12 +373,12 @@ ipcMain.on('send', (event, args) => {
 ipcMain.on('saveTabs', async (event, tabsData) => {
   try {
     await settings.set('savedTabs', tabsData);
-    win.webContents.send('responseSaveTabs', {
+    sendToRenderer('responseSaveTabs', {
       success: true,
       message: 'All tabs saved successfully'
     });
   } catch (error) {
-    win.webContents.send('responseSaveTabs', {
+    sendToRenderer('responseSaveTabs', {
       success: false,
       message: 'Error saving tabs: ' + error.message
     });
@@ -197,7 +391,7 @@ ipcMain.on('loadTabs', async () => {
     const hasSaved = await settings.has('savedTabs');
     if (hasSaved) {
       const tabs = await settings.get('savedTabs');
-      win.webContents.send('responseLoadedTabs', tabs);
+      sendToRenderer('responseLoadedTabs', tabs);
       return;
     }
 
@@ -207,7 +401,7 @@ ipcMain.on('loadTabs', async () => {
     if (hasLegacyUrl || hasLegacyText) {
       const url = (await settings.get('url.0')) || '';
       const text = (await settings.get('text.0')) || '';
-      win.webContents.send('responseLoadedTabs', [{
+      sendToRenderer('responseLoadedTabs', [{
         id: 'tab-1',
         name: 'Tab 1',
         url: url,
@@ -217,10 +411,10 @@ ipcMain.on('loadTabs', async () => {
       return;
     }
 
-    win.webContents.send('responseLoadedTabs', null);
+    sendToRenderer('responseLoadedTabs', null);
   } catch (error) {
     console.error('Error loading saved tabs:', error);
-    win.webContents.send('responseLoadedTabs', null);
+    sendToRenderer('responseLoadedTabs', null);
   }
 });
 
@@ -228,18 +422,18 @@ ipcMain.on('loadTabs', async () => {
 ipcMain.on('saveURL', (event, args) => {
   try {
     settings.set('url', { 0: args });
-    win.webContents.send('responseSave', 'Saved');
+    sendToRenderer('responseSave', 'Saved');
   } catch (error) {
-    win.webContents.send('responseSave', 'Error');
+    sendToRenderer('responseSave', 'Error');
   }
 });
 
 ipcMain.on('saveText', (event, args) => {
   try {
     settings.set('text', { 0: args });
-    win.webContents.send('responseSaveText', 'Saved');
+    sendToRenderer('responseSaveText', 'Saved');
   } catch (error) {
-    win.webContents.send('responseSaveText', 'Error');
+    sendToRenderer('responseSaveText', 'Error');
   }
 });
 
@@ -248,61 +442,114 @@ ipcMain.on('loadSaved', async () => {
     const hasUrl = await settings.has('url.0');
     if (hasUrl) {
       const value = await settings.get('url.0');
-      if (value !== undefined) win.webContents.send('responseSavedURL', value);
+      if (value !== undefined) sendToRenderer('responseSavedURL', value);
     }
     const hasText = await settings.has('text.0');
     if (hasText) {
       const value = await settings.get('text.0');
-      if (value !== undefined) win.webContents.send('responseSavedText', value);
+      if (value !== undefined) sendToRenderer('responseSavedText', value);
     }
   } catch (error) {
-    win.webContents.send('responseSave', 'Error');
+    sendToRenderer('responseSave', 'Error');
   }
 });
 
-// Local WebSocket Test / Mock Server
+// --- Local WebSocket Test / Mock Server ---
 let testServer = null;
 let testServerPort = 8080;
+let testServerMode = 'envelope'; // 'envelope' | 'echo' | 'broadcast'
+const connectedClients = new Set();
 
-function startTestServer(preferredPort = 8080) {
+function broadcastServerStatus(extraMessage = '') {
+  sendToRenderer('responseTestServer', {
+    running: !!testServer,
+    port: testServerPort,
+    mode: testServerMode,
+    clientCount: connectedClients.size,
+    url: testServer ? `ws://localhost:${testServerPort}` : '',
+    message: extraMessage
+  });
+}
+
+function startTestServer(options = {}) {
+  const preferredPort = parseInt(options.port, 10) || 8080;
+  testServerMode = options.mode || testServerMode || 'envelope';
+
   return new Promise((resolve, reject) => {
     if (testServer) {
-      return resolve({ running: true, port: testServerPort, url: `ws://localhost:${testServerPort}` });
+      return resolve({
+        running: true,
+        port: testServerPort,
+        mode: testServerMode,
+        clientCount: connectedClients.size,
+        url: `ws://localhost:${testServerPort}`
+      });
     }
+
+    connectedClients.clear();
 
     function tryListen(port) {
       const wss = new WebSocket.Server({ port }, () => {
         testServer = wss;
         testServerPort = port;
-        console.log(`[TestServer] Mock WebSocket server running on ws://localhost:${port}`);
-        resolve({ running: true, port, url: `ws://localhost:${port}` });
+        console.log(`[TestServer] Mock WebSocket server running on ws://localhost:${port} (mode: ${testServerMode})`);
+        resolve({
+          running: true,
+          port,
+          mode: testServerMode,
+          clientCount: 0,
+          url: `ws://localhost:${port}`
+        });
       });
 
       wss.on('connection', (ws, req) => {
-        console.log(`[TestServer] Client connected from ${req.socket.remoteAddress}`);
-        
-        ws.on('message', (message) => {
+        connectedClients.add(ws);
+        console.log(`[TestServer] Client connected from ${req.socket.remoteAddress}. Total: ${connectedClients.size}`);
+        broadcastServerStatus();
+
+        ws.on('message', (message, isBinary) => {
           const rawText = message.toString();
-          console.log(`[TestServer] Received: ${rawText}`);
+          console.log(`[TestServer] (${testServerMode}) Received: ${rawText}`);
 
-          let parsedPayload;
-          try {
-            parsedPayload = JSON.parse(rawText);
-          } catch (e) {
-            parsedPayload = rawText;
+          if (testServerMode === 'echo') {
+            // Raw Echo mode: reply with exact payload
+            ws.send(message, { binary: isBinary });
+          } else if (testServerMode === 'broadcast') {
+            // Broadcast mode: transmit to all active clients
+            for (const client of connectedClients) {
+              if (client.readyState === WebSocket.OPEN) {
+                client.send(message, { binary: isBinary });
+              }
+            }
+          } else {
+            // Structured envelope mode (default)
+            let parsedPayload;
+            try {
+              parsedPayload = JSON.parse(rawText);
+            } catch (e) {
+              parsedPayload = rawText;
+            }
+
+            const responseObj = {
+              status: "received",
+              payload: parsedPayload,
+              timestamp: new Date().toISOString()
+            };
+
+            ws.send(JSON.stringify(responseObj, null, 2));
           }
+        });
 
-          const responseObj = {
-            status: "received",
-            payload: parsedPayload,
-            timestamp: new Date().toISOString()
-          };
-
-          ws.send(JSON.stringify(responseObj, null, 2));
+        ws.on('close', () => {
+          connectedClients.delete(ws);
+          console.log(`[TestServer] Client disconnected. Total: ${connectedClients.size}`);
+          broadcastServerStatus();
         });
 
         ws.on('error', (err) => {
           console.error('[TestServer] Client error:', err);
+          connectedClients.delete(ws);
+          broadcastServerStatus();
         });
       });
 
@@ -324,50 +571,65 @@ function startTestServer(preferredPort = 8080) {
 function stopTestServer() {
   return new Promise((resolve) => {
     if (!testServer) {
-      return resolve({ running: false });
+      connectedClients.clear();
+      return resolve({ running: false, clientCount: 0 });
     }
 
     try {
+      for (const client of connectedClients) {
+        try { client.close(); } catch (e) {}
+      }
+      connectedClients.clear();
+
       testServer.close(() => {
         testServer = null;
         console.log('[TestServer] Mock WebSocket server stopped');
-        resolve({ running: false });
+        resolve({ running: false, clientCount: 0 });
       });
     } catch (e) {
       testServer = null;
-      resolve({ running: false });
+      connectedClients.clear();
+      resolve({ running: false, clientCount: 0 });
     }
   });
 }
 
-ipcMain.on('toggleTestServer', async () => {
+ipcMain.on('toggleTestServer', async (event, options = {}) => {
   try {
     if (testServer) {
       await stopTestServer();
-      if (win && !win.isDestroyed()) {
-        win.webContents.send('responseTestServer', { running: false, message: 'WS Server Test stopped' });
-      }
+      sendToRenderer('responseTestServer', {
+        running: false,
+        clientCount: 0,
+        message: 'WS Server Test stopped'
+      });
     } else {
-      const info = await startTestServer(8080);
-      if (win && !win.isDestroyed()) {
-        win.webContents.send('responseTestServer', { running: true, ...info, message: `WS Server Test running at ${info.url}` });
-      }
+      const info = await startTestServer(options);
+      sendToRenderer('responseTestServer', {
+        running: true,
+        ...info,
+        message: `WS Server Test (${info.mode}) running at ${info.url}`
+      });
     }
   } catch (err) {
-    if (win && !win.isDestroyed()) {
-      win.webContents.send('responseTestServer', { running: false, error: err.message, message: 'Failed to start WS Server: ' + err.message });
-    }
+    sendToRenderer('responseTestServer', {
+      running: false,
+      clientCount: 0,
+      error: err.message,
+      message: 'Failed to start WS Server: ' + err.message
+    });
+  }
+});
+
+ipcMain.on('setTestServerMode', (event, mode) => {
+  if (['envelope', 'echo', 'broadcast'].includes(mode)) {
+    testServerMode = mode;
+    broadcastServerStatus(`Mock Server mode changed to: ${mode}`);
   }
 });
 
 ipcMain.on('getTestServerStatus', () => {
-  if (win && !win.isDestroyed()) {
-    if (testServer) {
-      win.webContents.send('responseTestServer', { running: true, port: testServerPort, url: `ws://localhost:${testServerPort}` });
-    } else {
-      win.webContents.send('responseTestServer', { running: false });
-    }
-  }
+  broadcastServerStatus();
 });
 
 app.whenReady().then(() => {
@@ -384,16 +646,18 @@ app.on('window-all-closed', () => {
   // Cleanly close test server
   if (testServer) {
     try {
+      for (const client of connectedClients) {
+        try { client.close(); } catch (e) {}
+      }
+      connectedClients.clear();
       testServer.close();
     } catch (e) {}
     testServer = null;
   }
 
   // Cleanly close all open WebSocket connections
-  for (const client of clients.values()) {
-    try {
-      client.close();
-    } catch (e) {}
+  for (const tabId of clients.keys()) {
+    cleanupClient(tabId);
   }
   clients.clear();
 
