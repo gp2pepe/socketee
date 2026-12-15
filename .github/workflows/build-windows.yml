@@ -1,0 +1,79 @@
+name: Build Windows Executables
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Electron Windows targets (unpacked, NSIS & portable)
+        run: npx electron-builder --win dir nsis portable
+
+      - name: Build MSIX package for Microsoft Store
+        shell: pwsh
+        run: |
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $ver = $pkg.version
+          $msixVer = "$ver.0"
+          $stage = "msix-stage"
+
+          if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+          New-Item -ItemType Directory -Force -Path "$stage\Assets" | Out-Null
+
+          Copy-Item -Path "dist\win-unpacked\*" -Destination $stage -Recurse -Force
+
+          $manifest = Get-Content "packaging\msix\AppxManifest.xml" -Raw
+          $manifest = $manifest -creplace '(?<=\s)Version="[^"]+"', "Version=`"$msixVer`""
+          [System.IO.File]::WriteAllText("$PWD\$stage\AppxManifest.xml", $manifest, [System.Text.UTF8Encoding]::new($false))
+
+          Add-Type -AssemblyName System.Drawing
+          $srcImg = [System.Drawing.Image]::FromFile("$PWD\icon.png")
+          $sizes = @{
+            "StoreLogo.png" = 50
+            "Square44x44Logo.png" = 44
+            "Square150x150Logo.png" = 150
+          }
+          foreach ($name in $sizes.Keys) {
+            $sz = $sizes[$name]
+            $bmp = New-Object System.Drawing.Bitmap($sz, $sz)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+            $g.DrawImage($srcImg, 0, 0, $sz, $sz)
+            $bmp.Save("$PWD\$stage\Assets\$name", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose()
+            $bmp.Dispose()
+          }
+          $srcImg.Dispose()
+
+          $makeAppx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeAppx) { throw "makeappx.exe not found" }
+          $outMsix = "Socketee_${ver}_x64.msix"
+          & $makeAppx.FullName pack /d $stage /p $outMsix /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx failed" }
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: socketee-windows-x64
+          path: |
+            Socketee_*_x64.msix
+            dist/*.exe
