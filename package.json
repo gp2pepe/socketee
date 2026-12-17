@@ -34,7 +34,7 @@
     "electron-settings": "^4.0.4",
     "electron-squirrel-startup": "^1.0.1",
     "jquery": "^3.7.1",
-    "ws": "^8.21.3"
+    "ws": "^8.23.3"
   },
   "overrides": {
     "@noble/hashes": "1.8.0"

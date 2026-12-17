@@ -946,6 +946,15 @@ $(document).ready(() => {
   });
 });
 
+const MAX_TAB_HISTORY = 1000;
+
+function pushTabHistory(tab, entry) {
+  tab.history.push(entry);
+  if (tab.history.length > MAX_TAB_HISTORY) {
+    tab.history.splice(0, tab.history.length - MAX_TAB_HISTORY);
+  }
+}
+
 // --- IPC Receivers ---
 
 // Connection response
@@ -1031,8 +1040,8 @@ socketApi.onResponseMessage((args) => {
     };
   }
 
-  // Append to tab history
-  targetTab.history.push({
+  // Append to tab history (bounded to prevent unbounded memory growth)
+  pushTabHistory(targetTab, {
     type: 'in',
     data: rawData,
     timestamp: timestamp,
@@ -1064,7 +1073,7 @@ socketApi.onResponseSent((args) => {
     if (typeof parsed === 'object' && parsed !== null) isJson = true;
   } catch (e) {}
 
-  targetTab.history.push({
+  pushTabHistory(targetTab, {
     type: 'out',
     data: message,
     timestamp: timestamp,

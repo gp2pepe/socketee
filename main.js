@@ -40,18 +40,26 @@ function createWindow () {
     }
   });
 
+  // Open external links only for safe URI schemes
+  const openExternalIfSafe = (targetUrl) => {
+    try {
+      const parsed = new URL(targetUrl);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:') {
+        shell.openExternal(targetUrl);
+      }
+    } catch (e) {}
+  };
+
   // Security: Open external links in default system browser
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('http:') || url.startsWith('https:') || url.startsWith('mailto:')) {
-      shell.openExternal(url);
-    }
+    openExternalIfSafe(url);
     return { action: 'deny' };
   });
 
   win.webContents.on('will-navigate', (event, navigationUrl) => {
     if (!navigationUrl.startsWith('file://')) {
       event.preventDefault();
-      shell.openExternal(navigationUrl);
+      openExternalIfSafe(navigationUrl);
     }
   });
 
@@ -155,7 +163,8 @@ function connectClient(tabId, config) {
   }
 
   const parsedHeaders = parseHeaders(config.headers);
-  const wsOptions = { followRedirects: true };
+  // Allow redirects only from ws:// (e.g. upgrade to wss://); prevent wss:// downgrades
+  const wsOptions = { followRedirects: targetUrl.startsWith('ws://') };
   if (parsedHeaders) {
     wsOptions.headers = parsedHeaders;
   }
@@ -493,7 +502,7 @@ function startTestServer(options = {}) {
     connectedClients.clear();
 
     function tryListen(port) {
-      const wss = new WebSocket.Server({ port }, () => {
+      const wss = new WebSocket.Server({ host: '127.0.0.1', port }, () => {
         testServer = wss;
         testServerPort = port;
         console.log(`[TestServer] Mock WebSocket server running on ws://localhost:${port} (mode: ${testServerMode})`);

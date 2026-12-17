@@ -112,6 +112,12 @@ npm run dist
 
 ---
 
+## 🔒 Security
+
+Socketee has undergone an automated source and dependency security audit, with hardening applied across its Electron IPC/navigation boundaries, renderer output escaping, WebSocket client/mock server defaults, and dependencies. See [PRIVACY.md](PRIVACY.md) for privacy details.
+
+---
+
 ## 💖 Support the Project
 
 If you find Socketee useful for your projects and workflows, consider supporting its development:
