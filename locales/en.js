@@ -41,7 +41,7 @@
 
     // Connection Section
     "connection.urlLabel": "WebSocket URL",
-    "connection.urlPlaceholder": "localhost:8080/websocket or wss://echo.example.com",
+    "connection.urlPlaceholder": "ws://localhost:8080/websocket or wss://echo.example.com",
     "connection.protocolLabel": "Sub-Protocol",
     "connection.optLabel": "(opt)",
     "connection.protocolPlaceholder": "e.g. graphql-ws",

@@ -64,7 +64,7 @@
   }
 
   // Apply translations to all DOM elements marked with data-i18n* attributes
-  function applyTranslations(root, defaultParams = { version: "0.4.2" }) {
+  function applyTranslations(root, defaultParams = { version: "0.4.3" }) {
     if (typeof document === "undefined") return;
     const container = root || document;
 

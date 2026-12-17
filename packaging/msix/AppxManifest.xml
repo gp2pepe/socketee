@@ -8,7 +8,7 @@
   <Identity
     Name="38870GabrielPrezPepe.Socketee"
     Publisher="CN=0F2FC94D-2261-46F7-BA4B-EFDC928D04BA"
-    Version="0.4.2.0"
+    Version="0.4.3.0"
     ProcessorArchitecture="x64" />
 
   <Properties>

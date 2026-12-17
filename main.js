@@ -155,7 +155,7 @@ function connectClient(tabId, config) {
   }
 
   const parsedHeaders = parseHeaders(config.headers);
-  const wsOptions = {};
+  const wsOptions = { followRedirects: true };
   if (parsedHeaders) {
     wsOptions.headers = parsedHeaders;
   }
@@ -165,6 +165,7 @@ function connectClient(tabId, config) {
     pingTimer: null,
     reconnectTimer: null,
     isManualClose: false,
+    hasError: false,
     config: { ...config, targetUrl, parsedHeaders }
   };
   clients.set(tabId, ctx);
@@ -218,6 +219,7 @@ function connectClient(tabId, config) {
     });
 
     client.on('error', (error) => {
+      ctx.hasError = true;
       sendToRenderer('responseConn', {
         tabId,
         status: 'error',
@@ -247,11 +249,13 @@ function connectClient(tabId, config) {
         }, 3000);
       } else {
         clients.delete(tabId);
-        sendToRenderer('responseConn', {
-          tabId,
-          status: 'disconnected',
-          message: `Disconnected${reasonText}`
-        });
+        if (!ctx.hasError) {
+          sendToRenderer('responseConn', {
+            tabId,
+            status: 'disconnected',
+            message: `Disconnected${reasonText}`
+          });
+        }
       }
     });
 
