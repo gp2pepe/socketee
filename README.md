@@ -6,6 +6,9 @@
   <a href="https://snapcraft.io/socketee">
     <img alt="Snapcraft Version" src="https://snapcraft.io/socketee/badge.svg" />
   </a>
+  <a href="https://apps.microsoft.com/detail/9pbxzvkrqwwl?hl=es-ES&gl=US" target="_blank">
+    <img alt="Get it from Microsoft Store" src="https://img.shields.io/badge/Microsoft_Store-Get_it_from_Microsoft-0078D4?logo=microsoft&logoColor=white" />
+  </a>
   <a href="https://www.paypal.com/donate/?hosted_button_id=CDGNY2DVRM3L4" target="_blank">
     <img alt="Donate with PayPal" src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" />
   </a>
@@ -115,6 +118,12 @@ npm run dist
 ## 🔒 Security
 
 Socketee has undergone an automated source and dependency security audit, with hardening applied across its Electron IPC/navigation boundaries, renderer output escaping, WebSocket client/mock server defaults, and dependencies. See [PRIVACY.md](PRIVACY.md) for privacy details.
+
+---
+
+## Development Notes
+
+Socketee was built and designed using **Antigravity**.
 
 ---
 
